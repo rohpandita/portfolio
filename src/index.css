@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --color-void: #05060f;
+  --color-neon: #22d3ee;
+  --color-plasma: #a855f7;
+  --color-acid: #a3e635;
+
+  --animate-marquee: marquee 28s linear infinite;
+  --animate-scan: scan 6s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-spin-slow: spin 18s linear infinite;
+  --animate-spin-rev: spin-rev 24s linear infinite;
+  --animate-blink: blink 1s steps(1) infinite;
+  --animate-shine: shine 3s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes scan {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+  @keyframes spin-rev {
+    to { transform: rotate(-360deg); }
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  @keyframes shine {
+    to { background-position: 200% center; }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.9); opacity: 0.8; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+}
+
+html { background: var(--color-void); scroll-behavior: smooth; }
+body {
+  @apply text-slate-200 font-display antialiased overflow-x-hidden;
+}
+/* The custom cursor replaces the system one on devices with a fine pointer. */
+@media (pointer: fine) {
+  body.fx-cursor, body.fx-cursor * { cursor: none !important; }
+}
+::selection { background: rgb(34 211 238 / 0.35); color: white; }
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #05060f; }
+::-webkit-scrollbar-thumb { background: linear-gradient(#22d3ee, #a855f7); border-radius: 8px; }
+
+@utility glass {
+  @apply bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.6)];
+}
+@utility neon-text {
+  @apply bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-cyan-300 bg-[length:200%_auto] bg-clip-text text-transparent animate-shine;
+}
+@utility grid-bg {
+  background-image:
+    linear-gradient(rgb(34 211 238 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(34 211 238 / 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Glitch effect for the name */
+.glitch { position: relative; }
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  background: inherit; -webkit-background-clip: text; background-clip: text;
+  opacity: 0;
+}
+.glitch:hover::before, .glitch.glitching::before {
+  opacity: 0.85; color: #22d3ee; -webkit-text-fill-color: #22d3ee;
+  animation: glitch-a 0.35s steps(2) infinite; clip-path: inset(10% 0 55% 0);
+}
+.glitch:hover::after, .glitch.glitching::after {
+  opacity: 0.85; color: #f0abfc; -webkit-text-fill-color: #f0abfc;
+  animation: glitch-b 0.4s steps(2) infinite; clip-path: inset(60% 0 8% 0);
+}
+@keyframes glitch-a { 0% { transform: translate(-3px, -1px); } 50% { transform: translate(3px, 2px); } 100% { transform: translate(-2px, 1px); } }
+@keyframes glitch-b { 0% { transform: translate(3px, 1px); } 50% { transform: translate(-3px, -2px); } 100% { transform: translate(2px, -1px); } }
+
+/* CRT scanlines overlay */
+.scanlines {
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
