@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { PROFILE } from '../data'
 import { NeonButton, Scramble, TiltCard } from '../components/fx'
@@ -26,10 +26,22 @@ export default function Contact({ onSent }: { onSent: () => void }) {
   const [f, setF] = useState({ firstName: '', lastName: '', email: '', subject: '', message: '' })
   const [status, setStatus] = useState<Status>('idle')
   const [err, setErr] = useState('')
+  // Bot traps: hidden fields humans never see, plus a minimum time to fill the form.
+  const trapCheck = useRef<HTMLInputElement>(null)
+  const trapText = useRef<HTMLInputElement>(null)
+  const openedAt = useRef(Date.now())
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((v) => ({ ...v, [k]: e.target.value }))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    const looksLikeBot = !!trapCheck.current?.checked || !!trapText.current?.value || Date.now() - openedAt.current < 4000
+    if (looksLikeBot) {
+      // Pretend it worked so the bot moves on, but send nothing: it never uses up the monthly quota.
+      setStatus('sent')
+      setF({ firstName: '', lastName: '', email: '', subject: '', message: '' })
+      setTimeout(() => setStatus('idle'), 6000)
+      return
+    }
     if (!KEY) {
       setStatus('error')
       setErr('The contact form is not configured yet. Please email me directly.')
@@ -108,6 +120,17 @@ export default function Contact({ onSent }: { onSent: () => void }) {
       <motion.aside initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.15 }}>
         <TiltCard max={3} className="rounded-3xl">
           <form onSubmit={submit} className="glass relative overflow-hidden rounded-3xl p-6 md:p-8">
+            {/* Honeypots: off-screen, skipped by keyboard and screen readers, so only bots fill them. */}
+            <div aria-hidden="true" className="absolute -left-[10000px] top-0 h-px w-px overflow-hidden">
+              <label>
+                Leave this unchecked
+                <input ref={trapCheck} type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" />
+              </label>
+              <label>
+                Website
+                <input ref={trapText} type="text" name="website" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
             <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-fuchsia-600/20 blur-3xl" />
             <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-cyan-500/20 blur-3xl" />
             <div className="relative">
