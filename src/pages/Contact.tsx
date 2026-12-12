@@ -37,20 +37,17 @@ export default function Contact({ onSent }: { onSent: () => void }) {
     }
     setStatus('sending')
     try {
-      const res = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          access_key: KEY,
-          subject: `[Portfolio] ${f.subject}`,
-          from_name: `${f.firstName} ${f.lastName}`,
-          name: `${f.firstName} ${f.lastName}`,
-          email: f.email,
-          replyto: f.email,
-          message: f.message,
-          botcheck: '',
-        }),
-      })
+      // Sent as form data (not JSON) so the browser makes a simple request with no CORS preflight.
+      const body = new FormData()
+      body.append('access_key', KEY)
+      body.append('subject', `[Portfolio] ${f.subject}`)
+      body.append('from_name', `${f.firstName} ${f.lastName}`)
+      body.append('name', `${f.firstName} ${f.lastName}`)
+      body.append('email', f.email)
+      body.append('replyto', f.email)
+      body.append('message', f.message)
+      body.append('botcheck', '')
+      const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { Accept: 'application/json' }, body })
       const json = await res.json()
       if (!json.success) throw new Error(json.message || 'Failed to send')
       setStatus('sent')
