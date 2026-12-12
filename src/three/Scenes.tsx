@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
-import { Float, Stars } from '@react-three/drei'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Line, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 
 export type SceneKind = 'home' | 'resume' | 'projects' | 'contact'
@@ -139,45 +139,163 @@ function Warp() {
   )
 }
 
-/* CONTACT: undulating signal waves with a floating torus knot */
-function Waves() {
-  const ref = useRef<THREE.Points>(null)
-  const geo = useMemo(() => new THREE.PlaneGeometry(40, 40, 110, 110), [])
-  const base = useMemo(() => Float32Array.from(geo.getAttribute('position').array), [geo])
+/* CONTACT: a dotted globe with data arcs flying between cities, pulsing landing rings and orbiting satellites */
+const R = 2.6
+
+function fibonacciSphere(n: number, r: number) {
+  const pos = new Float32Array(n * 3)
+  const col = new Float32Array(n * 3)
+  const c1 = new THREE.Color('#22d3ee')
+  const c2 = new THREE.Color('#e879f9')
+  const tmp = new THREE.Color()
+  const golden = Math.PI * (3 - Math.sqrt(5))
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i / (n - 1)) * 2
+    const rad = Math.sqrt(1 - y * y)
+    const th = golden * i
+    pos.set([Math.cos(th) * rad * r, y * r, Math.sin(th) * rad * r], i * 3)
+    tmp.copy(c1).lerp(c2, (y + 1) / 2)
+    col.set([tmp.r, tmp.g, tmp.b], i * 3)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  return g
+}
+
+const atmosphereMat = new THREE.ShaderMaterial({
+  transparent: true,
+  side: THREE.BackSide,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  uniforms: { uColor: { value: new THREE.Color('#38bdf8') } },
+  vertexShader: `varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uColor; varying vec3 vN; void main(){ float i = pow(0.72 - dot(vN, vec3(0,0,1.0)), 3.0); gl_FragColor = vec4(uColor, 1.0) * i; }`,
+})
+
+type Arc = { pts: THREE.Vector3[]; head: THREE.BufferGeometry; curve: THREE.QuadraticBezierCurve3; speed: number; offset: number; end: THREE.Vector3; color: string }
+const SEG = 80
+
+function makeArcs(count: number): Arc[] {
+  const arcs: Arc[] = []
+  const palette = ['#22d3ee', '#e879f9', '#a3e635', '#f472b6', '#60a5fa']
+  for (let i = 0; i < count; i++) {
+    const a = new THREE.Vector3().randomDirection().multiplyScalar(R)
+    const b = new THREE.Vector3().randomDirection().multiplyScalar(R)
+    const dist = a.distanceTo(b)
+    const mid = a.clone().add(b).normalize().multiplyScalar(R + 0.35 + dist * 0.35)
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+    const pts = curve.getPoints(SEG)
+    const head = new THREE.BufferGeometry().setFromPoints(pts)
+    arcs.push({ pts, head, curve, speed: 0.18 + Math.random() * 0.25, offset: Math.random(), end: b, color: palette[i % palette.length] })
+  }
+  return arcs
+}
+
+function Pulse({ at, color, delay }: { at: THREE.Vector3; color: string; delay: number }) {
+  const m = useRef<THREE.Mesh>(null)
+  const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), at.clone().normalize()), [at])
   useFrame((s) => {
-    const t = s.clock.elapsedTime
-    const attr = geo.getAttribute('position') as THREE.BufferAttribute
-    const arr = attr.array as Float32Array
-    const mx = s.pointer.x * 10
-    const my = s.pointer.y * 10
-    for (let i = 0; i < arr.length; i += 3) {
-      const x = base[i]
-      const y = base[i + 1]
-      const d = Math.hypot(x - mx, y - my)
-      arr[i + 2] = Math.sin(x * 0.35 + t) * 0.5 + Math.cos(y * 0.3 + t * 0.8) * 0.5 + Math.sin(d * 0.8 - t * 3) * Math.max(0, 1.4 - d * 0.1)
-    }
-    attr.needsUpdate = true
+    if (!m.current) return
+    const t = (s.clock.elapsedTime * 0.6 + delay) % 1
+    m.current.scale.setScalar(0.2 + t * 1.6)
+    ;(m.current.material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.9
   })
   return (
-    <points ref={ref} geometry={geo} rotation={[-Math.PI / 2.4, 0, 0]} position={[0, -3, -4]}>
-      <pointsMaterial size={0.05} color="#f472b6" transparent opacity={0.8} />
-    </points>
+    <mesh ref={m} position={at.clone().multiplyScalar(1.005)} quaternion={q}>
+      <ringGeometry args={[0.08, 0.11, 32]} />
+      <meshBasicMaterial color={color} transparent side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+    </mesh>
   )
 }
-function Knot() {
-  const m = useRef<THREE.Mesh>(null)
-  useFrame((_, d) => {
-    if (!m.current) return
-    m.current.rotation.x += d * 0.2
-    m.current.rotation.y += d * 0.3
+
+function Satellite({ radius, tilt, speed, color }: { radius: number; tilt: [number, number, number]; speed: number; color: string }) {
+  const sat = useRef<THREE.Mesh>(null)
+  useFrame((s) => {
+    if (!sat.current) return
+    const t = s.clock.elapsedTime * speed
+    sat.current.position.set(Math.cos(t) * radius, 0, Math.sin(t) * radius)
   })
   return (
-    <Float speed={2} floatIntensity={1.5}>
-      <mesh ref={m} position={[6.5, -2.6, -4]}>
-        <torusKnotGeometry args={[1, 0.3, 140, 16]} />
-        <meshBasicMaterial color="#22d3ee" wireframe transparent opacity={0.35} />
+    <group rotation={tilt}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius, 0.006, 8, 180]} />
+        <meshBasicMaterial color={color} transparent opacity={0.35} />
       </mesh>
-    </Float>
+      <mesh ref={sat}>
+        <sphereGeometry args={[0.06, 16, 16]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+    </group>
+  )
+}
+
+function Globe() {
+  const group = useRef<THREE.Group>(null)
+  const packets = useRef<(THREE.Group | null)[]>([])
+  // Sit beside the text on wide screens; center it (and push it back) on narrow ones.
+  const aspect = useThree((s) => s.viewport.aspect)
+  const pos: [number, number, number] = aspect < 1 ? [0, 0.6, -5] : [-3.6, 0.3, -2.5]
+  const dots = useMemo(() => fibonacciSphere(2600, R), [])
+  const arcs = useMemo(() => makeArcs(16), [])
+  useFrame((s, d) => {
+    if (group.current) {
+      group.current.rotation.y += d * 0.12
+      group.current.rotation.x += (s.pointer.y * 0.35 - group.current.rotation.x) * 0.03
+      group.current.rotation.z += (-s.pointer.x * 0.15 - group.current.rotation.z) * 0.03
+    }
+    const t = s.clock.elapsedTime
+    arcs.forEach((a, i) => {
+      // A bright packet slides along each arc; the arc fades in behind it.
+      const p = (t * a.speed + a.offset) % 1.4
+      const len = 18
+      const start = Math.max(0, Math.min(SEG, Math.floor(p * SEG) - len))
+      const end = Math.min(SEG + 1, Math.floor(p * SEG))
+      a.head.setDrawRange(start, Math.max(0, end - start))
+      const pk = packets.current[i]
+      if (pk) {
+        pk.visible = p <= 1
+        if (p <= 1) pk.position.copy(a.curve.getPoint(p))
+      }
+    })
+  })
+  return (
+    <group ref={group} position={pos} rotation={[0.35, 0, 0.12]}>
+      {/* solid dark core so back-side dots read as depth */}
+      <mesh>
+        <sphereGeometry args={[R * 0.985, 64, 64]} />
+        <meshBasicMaterial color="#07051a" transparent opacity={0.7} />
+      </mesh>
+      <points geometry={dots}>
+        <pointsMaterial size={0.045} vertexColors transparent opacity={0.95} sizeAttenuation depthWrite={false} />
+      </points>
+      <mesh scale={1.22} material={atmosphereMat}>
+        <sphereGeometry args={[R, 64, 64]} />
+      </mesh>
+      {arcs.map((a, i) => (
+        <group key={i}>
+          <Line points={a.pts} color={a.color} lineWidth={2.2} transparent opacity={0.6} />
+          <line>
+            <primitive object={a.head} attach="geometry" />
+            <lineBasicMaterial color={a.color} transparent opacity={1} blending={THREE.AdditiveBlending} />
+          </line>
+          <group ref={(el) => { packets.current[i] = el }}>
+            <mesh>
+              <sphereGeometry args={[0.045, 12, 12]} />
+              <meshBasicMaterial color="#ffffff" />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[0.13, 16, 16]} />
+              <meshBasicMaterial color={a.color} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
+            </mesh>
+          </group>
+          <Pulse at={a.end} color={a.color} delay={i * 0.13} />
+        </group>
+      ))}
+      <Satellite radius={R * 1.45} tilt={[0.4, 0, 0.3]} speed={0.5} color="#22d3ee" />
+      <Satellite radius={R * 1.7} tilt={[-0.6, 0, -0.2]} speed={-0.35} color="#e879f9" />
+      <Satellite radius={R * 1.3} tilt={[1.2, 0, 0.5]} speed={0.7} color="#a3e635" />
+    </group>
   )
 }
 
@@ -212,8 +330,8 @@ export default function SceneBackground({ kind }: { kind: SceneKind }) {
         {kind === 'projects' && <Warp />}
         {kind === 'contact' && (
           <>
-            <Waves />
-            <Knot />
+            <Stars radius={60} depth={40} count={3000} factor={4} fade speed={0.8} />
+            <Globe />
           </>
         )}
       </Canvas>
