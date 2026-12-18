@@ -22,7 +22,7 @@ const TEXT: Record<string, string> = {
 
 const SECTIONS = [
   { to: '/resume', code: '01', title: 'Resume', desc: 'Experience, education, skills, certifications and my research paper. Downloadable.', icon: '▤', grad: 'from-cyan-400 to-blue-600' },
-  { to: '/projects', code: '02', title: 'Projects', desc: 'Booking platforms, a blogging engine, ML threat detection and a malware sandbox.', icon: '◈', grad: 'from-fuchsia-400 to-purple-600' },
+  { to: '/projects', code: '02', title: 'Projects', desc: 'Booking platforms, a live RTSP camera viewer, a blogging engine, ML threat detection and a malware sandbox.', icon: '◈', grad: 'from-fuchsia-400 to-purple-600' },
   { to: '/contact', code: '03', title: 'Contact', desc: "Have an idea, role or project? Send a message and let's build something.", icon: '✉', grad: 'from-lime-300 to-emerald-600' },
 ]
 

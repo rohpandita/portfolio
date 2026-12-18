@@ -18,6 +18,7 @@ export default function ProjectArt({ id }: { id: Project['id'] }) {
         </filter>
       </defs>
       {id === 'booking' && <Booking />}
+      {id === 'vantage' && <Vantage />}
       {id === 'blog' && <Blog />}
       {id === 'threat' && <Threat />}
       {id === 'sentinel' && <Sentinel />}
@@ -73,6 +74,88 @@ function Booking() {
         <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite" />
       </circle>
       <text x="372" y="44" fill="#05060f" fontSize="10" textAnchor="middle" fontWeight="800">✓</text>
+    </g>
+  )
+}
+
+function Vantage() {
+  const tiles = [
+    { x: 150, y: 22, l: 'LOBBY', live: true },
+    { x: 272, y: 22, l: 'PARKING', live: true },
+    { x: 150, y: 120, l: 'WAREHOUSE', live: false },
+    { x: 272, y: 120, l: 'DOCK', live: true },
+  ]
+  return (
+    <g fontFamily="JetBrains Mono, monospace">
+      {/* camera */}
+      <g transform="translate(18 74)">
+        <rect width="70" height="44" rx="10" fill="#0b1224" stroke="#38bdf8" strokeWidth="2" />
+        <circle cx="35" cy="22" r="13" fill="#020617" stroke="#818cf8" strokeWidth="2" />
+        <circle cx="35" cy="22" r="5" fill="#38bdf8">
+          <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite" />
+        </circle>
+        <rect x="26" y="44" width="18" height="22" fill="#1e293b" />
+        <circle cx="60" cy="9" r="3" fill="#f43f5e">
+          <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite" />
+        </circle>
+        <text x="35" y="84" fill="#7dd3fc" fontSize="9" textAnchor="middle">rtsp://</text>
+      </g>
+      {/* frames flowing to the wall */}
+      <path d="M92 96 C 115 96, 120 96, 146 96" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="5 5">
+        <animate attributeName="stroke-dashoffset" values="20;0" dur="0.8s" repeatCount="indefinite" />
+      </path>
+      {[0, 0.4, 0.8].map((b) => (
+        <rect key={b} y="91" width="10" height="10" rx="2" fill="#818cf8">
+          <animate attributeName="x" values="92;140" dur="1.2s" begin={`${b}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur="1.2s" begin={`${b}s`} repeatCount="indefinite" />
+        </rect>
+      ))}
+      {/* video wall */}
+      {tiles.map((t, i) => (
+        <g key={t.l} transform={`translate(${t.x} ${t.y})`}>
+          <rect width="114" height="90" rx="8" fill="#020617" stroke={t.live ? '#334155' : '#f59e0b'} />
+          {t.live ? (
+            <>
+              {/* scene: horizon and moving object */}
+              <rect x="1" y="58" width="112" height="31" rx="7" fill="#0f172a" />
+              <rect y="48" width="16" height="10" rx="2" fill={i % 2 ? '#a5b4fc' : '#7dd3fc'} opacity="0.85">
+                <animate attributeName="x" values="8;90;8" dur={`${4 + i}s`} repeatCount="indefinite" />
+              </rect>
+              <rect x="1" width="112" height="2" fill="#38bdf8" opacity="0.25">
+                <animate attributeName="y" values="2;86;2" dur="3s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
+              </rect>
+              <rect x="6" y="6" width="34" height="13" rx="3" fill="#dc2626" />
+              <circle cx="12" cy="12.5" r="2.5" fill="#fff">
+                <animate attributeName="opacity" values="1;0.2;1" dur="1.2s" repeatCount="indefinite" />
+              </circle>
+              <text x="26" y="16" fill="#fff" fontSize="7" textAnchor="middle" fontWeight="700">LIVE</text>
+            </>
+          ) : (
+            <>
+              <circle cx="57" cy="40" r="11" fill="none" stroke="#f59e0b" strokeWidth="3" strokeDasharray="40 30">
+                <animateTransform attributeName="transform" type="rotate" values="0 57 40;360 57 40" dur="1s" repeatCount="indefinite" />
+              </circle>
+              <text x="57" y="66" fill="#fcd34d" fontSize="7" textAnchor="middle">RECONNECTING · 4s</text>
+            </>
+          )}
+          <text x="6" y="84" fill="#94a3b8" fontSize="7">{t.l}</text>
+          {t.live && <text x="108" y="84" fill="#64748b" fontSize="7" textAnchor="end">15 fps</text>}
+        </g>
+      ))}
+      {/* pipeline */}
+      {['RTSP', 'FFMPEG', 'WS', 'CANVAS'].map((s, i) => (
+        <g key={s} transform={`translate(${20 + i * 94} 236)`}>
+          <rect width="76" height="28" rx="8" fill="#0b1224" stroke={i % 2 ? '#818cf8' : '#38bdf8'} />
+          <text x="38" y="18" fill="#e0f2fe" fontSize="9" textAnchor="middle">{s}</text>
+          {i < 3 && (
+            <text x="85" y="18" fill="#64748b" fontSize="10" textAnchor="middle">
+              →
+              <animate attributeName="fill" values="#64748b;#38bdf8;#64748b" dur="1.6s" begin={`${i * 0.3}s`} repeatCount="indefinite" />
+            </text>
+          )}
+        </g>
+      ))}
+      <text x="200" y="284" fill="#7dd3fc" fontSize="9" textAnchor="middle">~2 s to first frame · Go + React</text>
     </g>
   )
 }

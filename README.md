@@ -36,7 +36,7 @@ It's built to show what I enjoy doing: polished, responsive front ends with real
 |---|---|---|
 | 🏠 **Home** | Holographic photo frame, glitch name, typing role rotator, animated stats, 76 skills in 8 interactive groups, cards linking to every section | A constellation of glowing stars joined by lines, with parallax |
 | 📄 **Resume** | Expandable work-experience timeline, education, interactive skills matrix, research paper card, certifications, embedded PDF and a **download** button | A rotating DNA-style double helix above a neon grid floor |
-| 🗂️ **Projects** | Four featured projects with custom animated SVG illustrations (randomly left or right), highlights, tech stacks, repo and live-demo buttons | A hyperspace warp tunnel that speeds up with the mouse |
+| 🗂️ **Projects** | Five featured projects with custom animated SVG illustrations (randomly left or right), highlights, tech stacks, repo and live-demo buttons | A hyperspace warp tunnel that speeds up with the mouse |
 | ✉️ **Contact** | A get-in-touch note, email, LinkedIn and GitHub links, and a contact form that ends in a 🌸 **sakura petal** shower | A dotted globe with data arcs, travelling packets, landing pulses and orbiting satellites |
 
 Every page shares a scrolling **"made by Rohit Pandita"** banner, a glass header with an animated nav pill, and a **fixed footer** with my email on the left and LinkedIn and GitHub on the right.

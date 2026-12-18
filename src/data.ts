@@ -153,7 +153,7 @@ export const PAPER = {
 }
 
 export type Project = {
-  id: 'booking' | 'blog' | 'threat' | 'sentinel'
+  id: 'booking' | 'vantage' | 'blog' | 'threat' | 'sentinel'
   codename: string
   title: string
   tagline: string
@@ -183,6 +183,23 @@ export const PROJECTS: Project[] = [
     repo: 'https://github.com/rohpandita/nickita-tarot-booking',
     live: 'https://nickita-tarot-booking.vercel.app',
     accent: 'from-cyan-400 to-blue-600',
+  },
+  {
+    id: 'vantage',
+    codename: 'VANTAGE',
+    title: 'Vantage: RTSP Stream Viewer',
+    tagline: 'Paste an rtsp:// URL, see live video in about two seconds.',
+    description:
+      'Browsers cannot play RTSP, the protocol most IP cameras speak. Vantage bridges the gap: a Go backend runs one shared FFmpeg process per camera, converts the stream to JPEG frames and fans them out over WebSockets to a React video wall with focus, fullscreen, snapshots and self-healing reconnects.',
+    highlights: [
+      'One FFmpeg worker per camera, shared by all viewers',
+      'Latest-frame-wins buffers keep latency near zero',
+      'Plain-language errors with backoff and auto-retry',
+      'Off-screen and hidden tiles stop receiving frames',
+    ],
+    stack: ['Go', 'FFmpeg', 'WebSockets', 'React', 'TypeScript', 'Vite', 'MediaMTX'],
+    repo: 'https://github.com/rohpandita/rtsp-stream-viewer',
+    accent: 'from-sky-400 to-indigo-500',
   },
   {
     id: 'blog',
